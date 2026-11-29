@@ -28,6 +28,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Listener {
+    private static final String EXPERT_SNEEKER_SKIN =
+            "827c58ef9f9ce46745c55cdd6cfc3134107075bfc9fab3b1188a1c5711273f8";
+
     private final Map<UUID, Long> lastUse = new HashMap<>();
     private SlimefunItem wrench;
     private long cooldownNanos;
@@ -55,7 +58,7 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
         blacklist = Set.copyOf(config.getStringList("blacklist"));
 
         var group = new ItemGroup(new NamespacedKey(this, "tech"), new SlimefunItemStack(
-                "COREAGES_TECH_ICON", Material.NETHER_STAR, "&6远古科技"));
+                "COREAGES_TECH_ICON", EXPERT_SNEEKER_SKIN, "&6远古科技"));
         List<String> lore = config.getStringList("lore");
         var stack = new SlimefunItemStack(id, material, config.getString("name"), lore.toArray(String[]::new));
         var meta = stack.getItemMeta();
