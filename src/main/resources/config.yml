@@ -13,7 +13,6 @@ wrench:
     - '&8指南研究后可用 · 无耐久消耗 · 单件堆叠'
   # 选用无放置、无右键动作的普通材料
   material: BLAZE_ROD
-  cooldown-ms: 200
   require-sneak: false
   only-heads: false
   blacklist: []

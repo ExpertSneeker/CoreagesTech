@@ -10,12 +10,8 @@ import io.github.thebusybiscuit.slimefun4.api.researches.Research;
 import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.NamespacedKey;
@@ -26,7 +22,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.inventory.FurnaceBurnEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -34,11 +29,9 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
     private static final String EXPERT_SNEEKER_SKIN =
             "827c58ef9f9ce46745c55cdd6cfc3134107075bfc9fab3b1188a1c5711273f8";
 
-    private final Map<UUID, Long> lastUse = new HashMap<>();
     static final String OLD_LORE = "§7左键粘液机器、货运、电容、网络节点：立即拆下（与徒手挖掉相同）";
     private SlimefunItem wrench;
     private WrenchMining mining;
-    private long cooldownNanos;
     private boolean requireSneak;
     private boolean onlyHeads;
     private Set<String> blacklist;
@@ -53,11 +46,9 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
                 Material.BRICK, Material.PRISMARINE_SHARD).contains(material)) {
             throw new IllegalArgumentException("wrench.material 需使用 README 列出的无右键用途材料");
         }
-        long cooldownMs = config.getLong("cooldown-ms");
-        if (cooldownMs < 1 || !id.matches("[A-Z][A-Z0-9_]*") || SlimefunItem.getById(id) != null) {
-            throw new IllegalArgumentException("请检查 wrench.id 是否有效且唯一，cooldown-ms 须大于零");
+        if (!id.matches("[A-Z][A-Z0-9_]*") || SlimefunItem.getById(id) != null) {
+            throw new IllegalArgumentException("请检查 wrench.id 是否有效且唯一");
         }
-        cooldownNanos = TimeUnit.MILLISECONDS.toNanos(cooldownMs);
         requireSneak = config.getBoolean("require-sneak");
         onlyHeads = config.getBoolean("only-heads");
         blacklist = Set.copyOf(config.getStringList("blacklist"));
@@ -104,15 +95,8 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
             boolean vanilla = data == null && WrenchMining.isVanillaTarget(block);
             boolean target = vanilla || (data != null && !blacklist.contains(data.getSfId())
                     && (!onlyHeads || block.getState(false) instanceof Skull));
-            if (target && wrench.canUse(player, true)) {
-                useSilk = vanilla;
-                long now = System.nanoTime();
-                Long previous = lastUse.get(player.getUniqueId());
-                if (previous == null || now - previous >= cooldownNanos) {
-                    lastUse.put(player.getUniqueId(), now);
-                    accelerate = true;
-                }
-            }
+            accelerate = target && wrench.canUse(player, true);
+            useSilk = accelerate && vanilla;
         }
         mining.begin(player, block, useSilk, accelerate);
         if (accelerate) event.setInstaBreak(true);
@@ -128,11 +112,6 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
         if (SlimefunItem.getByItem(event.getFuel()) == wrench) {
             event.setCancelled(true);
         }
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        lastUse.remove(event.getPlayer().getUniqueId());
     }
 
     @Override
