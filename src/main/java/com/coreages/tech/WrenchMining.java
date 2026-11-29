@@ -28,6 +28,7 @@ import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.PrepareGrindstoneEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -174,6 +175,14 @@ final class WrenchMining implements Listener {
         // Paper also reports changes made to the currently used tool. Keep its dig state intact.
         if (slot == inventory.getHeldItemSlot() && digs.containsKey(player.getUniqueId())) return;
         refreshSlot(player, slot);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onGrindstone(PrepareGrindstoneEvent event) {
+        var inventory = event.getInventory();
+        if (isWrench(inventory.getUpperItem()) || isWrench(inventory.getLowerItem())) {
+            event.setResult(null);
+        }
     }
 
     @EventHandler public void onJoin(PlayerJoinEvent event) { refreshInventory(event.getPlayer()); }
