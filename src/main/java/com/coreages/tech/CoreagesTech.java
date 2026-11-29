@@ -41,8 +41,8 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
         var config = getConfig().getConfigurationSection("wrench");
         var id = config.getString("id", "COREAGES_WRENCH");
         var material = Material.matchMaterial(config.getString("material", "BLAZE_ROD"));
-        if (material == null || !Set.of(Material.BLAZE_ROD, Material.STICK, Material.IRON_INGOT,
-                Material.COPPER_INGOT, Material.GOLD_INGOT).contains(material)) {
+        if (material == null || !Set.of(Material.BLAZE_ROD, Material.STICK,
+                Material.BRICK, Material.PRISMARINE_SHARD).contains(material)) {
             throw new IllegalArgumentException("wrench.material 需使用 README 列出的无右键用途材料");
         }
         long cooldownMs = config.getLong("cooldown-ms");

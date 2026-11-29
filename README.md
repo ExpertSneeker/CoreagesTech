@@ -24,7 +24,7 @@
 - `wrench.cooldown-ms` 为正整数，默认 200。黑名单、冷却和潜行筛选会安静地跳过加速。
 - `wrench.blacklist` 填 Slimefun 方块 ID，默认空。`only-heads`、`require-sneak` 默认关闭。
 - `wrench.id` 默认 `COREAGES_WRENCH`，物品发放后应保留该 ID。`name`、`lore` 接受 & 颜色格式。
-- `material` 默认 `BLAZE_ROD`，也支持 `STICK`、`IRON_INGOT`、`COPPER_INGOT`、`GOLD_INGOT`。这些材料均无工具类技能和原版右键动作。
+- `material` 默认 `BLAZE_ROD`，也支持 `STICK`、`BRICK`、`PRISMARINE_SHARD`。
 - Slimefun 的 `Items.yml` 可以独立关闭该物品。`Researches.yml` 的 `coreagestech.wrench.cost` 控制研究费用。配方变更需要重新构建。
 
 本轮分支为 `feat/wrench`。验收范围及测试限制见运维主仓库的 2026-11-29 远古科技扳手测试记录。

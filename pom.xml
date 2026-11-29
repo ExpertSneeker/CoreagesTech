@@ -13,7 +13,7 @@
     <dependency>
       <groupId>local.paper-runtime</groupId>
       <artifactId>Slimefun</artifactId>
-      <version>c111c35-fix2</version>
+      <version>c111c35-coreages.20261115.collector-Beta</version>
       <scope>system</scope>
       <systemPath>${project.basedir}/libs/Slimefun.jar</systemPath>
     </dependency>
