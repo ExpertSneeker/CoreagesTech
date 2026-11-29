@@ -1,0 +1,12 @@
+wrench:
+  # 发放后更改 ID 会使旧物品失效。
+  id: COREAGES_WRENCH
+  name: '&6远古扳手'
+  lore:
+    - '&7左键粘液机器、货运、电容、网络节点：立即拆下（与徒手挖掉相同）'
+  # 选用无放置、无右键动作的普通材料
+  material: BLAZE_ROD
+  cooldown-ms: 200
+  require-sneak: false
+  only-heads: false
+  blacklist: []
