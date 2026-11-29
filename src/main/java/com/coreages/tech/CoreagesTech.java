@@ -97,14 +97,15 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
         Player player = event.getPlayer();
         if (SlimefunItem.getByItem(event.getItemInHand()) != wrench) return;
         Block block = event.getBlock();
-        boolean vanilla = false;
+        boolean useSilk = false;
         boolean accelerate = false;
         if ((!requireSneak || player.isSneaking()) && !Slimefun.getIntegrations().isCustomBlock(block)) {
             var data = StorageCacheUtils.getDataContainer(block.getLocation());
-            vanilla = data == null && WrenchMining.isVanillaTarget(block);
+            boolean vanilla = data == null && WrenchMining.isVanillaTarget(block);
             boolean target = vanilla || (data != null && !blacklist.contains(data.getSfId())
                     && (!onlyHeads || block.getState(false) instanceof Skull));
             if (target && wrench.canUse(player, true)) {
+                useSilk = vanilla;
                 long now = System.nanoTime();
                 Long previous = lastUse.get(player.getUniqueId());
                 if (previous == null || now - previous >= cooldownNanos) {
@@ -113,7 +114,7 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
                 }
             }
         }
-        mining.begin(player, block, accelerate && vanilla, accelerate);
+        mining.begin(player, block, useSilk, accelerate);
         if (accelerate) event.setInstaBreak(true);
     }
 
