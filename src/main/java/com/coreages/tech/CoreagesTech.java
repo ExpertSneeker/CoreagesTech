@@ -7,7 +7,9 @@ import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun4.api.researches.Research;
-import io.github.thebusybiscuit.slimefun4.implementation.SlimefunItems;
+import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
+import org.bukkit.Bukkit;
+import org.bukkit.block.Block;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.bukkit.Material;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Skull;
 import org.bukkit.entity.Player;
@@ -32,7 +35,9 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
             "827c58ef9f9ce46745c55cdd6cfc3134107075bfc9fab3b1188a1c5711273f8";
 
     private final Map<UUID, Long> lastUse = new HashMap<>();
+    static final String OLD_LORE = "§7左键粘液机器、货运、电容、网络节点：立即拆下（与徒手挖掉相同）";
     private SlimefunItem wrench;
+    private WrenchMining mining;
     private long cooldownNanos;
     private boolean requireSneak;
     private boolean onlyHeads;
@@ -60,48 +65,61 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
         var group = new ItemGroup(new NamespacedKey(this, "tech"), new SlimefunItemStack(
                 "COREAGES_TECH_ICON", EXPERT_SNEEKER_SKIN, "&6远古科技"));
         List<String> lore = config.getStringList("lore");
+        if (lore.equals(List.of(OLD_LORE.replace('§', '&')))) {
+            lore = getConfig().getDefaults().getStringList("wrench.lore");
+            config.set("lore", lore);
+            saveConfig();
+        }
         var stack = new SlimefunItemStack(id, material, config.getString("name"), lore.toArray(String[]::new));
         var meta = stack.getItemMeta();
         meta.setMaxStackSize(1);
+        meta.addEnchant(Enchantment.SILK_TOUCH, 1, true);
         stack.setItemMeta(meta);
-        var copper = SlimefunItems.COPPER_INGOT;
-        var steel = SlimefunItems.STEEL_INGOT;
-        wrench = new WrenchItem(group, stack, new ItemStack[] {
-                null, copper, null,
-                null, steel, copper,
-                steel, null, null
-        });
+        var parts = WrenchParts.register(this, group);
+        wrench = new WrenchItem(group, stack, parts.assembly());
         wrench.register(this);
         if (wrench.isDisabled()) {
             getLogger().info("远古扳手已由 Slimefun Items.yml 禁用");
             return;
         }
         var research = new Research(new NamespacedKey(this, "wrench"), 26032901, "远古扳手", 10);
-        research.addItems(wrench);
+        research.addItems(wrench, parts.jaws(), parts.drive(), parts.focus());
         research.register();
+        mining = new WrenchMining(this, wrench);
+        getServer().getPluginManager().registerEvents(mining, this);
         getServer().getPluginManager().registerEvents(this, this);
+        Bukkit.getOnlinePlayers().forEach(mining::refreshInventory);
         getLogger().info("远古科技已启用，已注册 " + id);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(BlockDamageEvent event) {
         Player player = event.getPlayer();
-        if (SlimefunItem.getByItem(event.getItemInHand()) != wrench || (requireSneak && !player.isSneaking())) {
-            return;
+        if (SlimefunItem.getByItem(event.getItemInHand()) != wrench) return;
+        Block block = event.getBlock();
+        boolean vanilla = false;
+        boolean accelerate = false;
+        if ((!requireSneak || player.isSneaking()) && !Slimefun.getIntegrations().isCustomBlock(block)) {
+            var data = StorageCacheUtils.getDataContainer(block.getLocation());
+            vanilla = data == null && WrenchMining.isVanillaTarget(block);
+            boolean target = vanilla || (data != null && !blacklist.contains(data.getSfId())
+                    && (!onlyHeads || block.getState(false) instanceof Skull));
+            if (target && wrench.canUse(player, true)) {
+                long now = System.nanoTime();
+                Long previous = lastUse.get(player.getUniqueId());
+                if (previous == null || now - previous >= cooldownNanos) {
+                    lastUse.put(player.getUniqueId(), now);
+                    accelerate = true;
+                }
+            }
         }
-        var block = event.getBlock();
-        var data = StorageCacheUtils.getDataContainer(block.getLocation());
-        if (data == null || blacklist.contains(data.getSfId())
-                || (onlyHeads && !(block.getState(false) instanceof Skull)) || !wrench.canUse(player, true)) {
-            return;
-        }
-        long now = System.nanoTime();
-        var previous = lastUse.get(player.getUniqueId());
-        if (previous != null && now - previous < cooldownNanos) {
-            return;
-        }
-        event.setInstaBreak(true);
-        lastUse.put(player.getUniqueId(), now);
+        mining.begin(player, block, accelerate && vanilla, accelerate);
+        if (accelerate) event.setInstaBreak(true);
+    }
+
+    @Override
+    public void onDisable() {
+        if (mining != null) mining.close();
     }
 
     @EventHandler(ignoreCancelled = true)
