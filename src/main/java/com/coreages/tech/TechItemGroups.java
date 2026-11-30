@@ -18,6 +18,7 @@ final class TechItemGroups {
     final SubItemGroup weapons;
     final SubItemGroup equipment;
     final SubItemGroup machines;
+    final SubItemGroup energy;
     final SubItemGroup containers;
     final SubItemGroup logistics;
 
@@ -29,6 +30,7 @@ final class TechItemGroups {
         weapons = category(plugin, root, "weapons", "武器", Material.IRON_SWORD);
         equipment = category(plugin, root, "equipment", "装备", Material.IRON_CHESTPLATE);
         machines = category(plugin, root, "machines", "机器", Material.BLAST_FURNACE);
+        energy = category(plugin, root, "energy", "能源", Material.LIGHTNING_ROD);
         containers = category(plugin, root, "containers", "容器", Material.CHEST);
         logistics = category(plugin, root, "logistics", "物流", Material.HOPPER);
     }
