@@ -190,7 +190,7 @@ final class CapacitorSeries {
                 Model.FOCUS,
                 Material.YELLOW_GLAZED_TERRACOTTA,
                 "@TOTEM_OF_UNDYING MAGIC_EYE_OF_ENDER @TOTEM_OF_UNDYING ENDER_MAGICIAN_TALISMAN"
-                    + " POWER_CRYSTAL ENDER_WIZARD_TALISMAN @TOTEM_OF_UNDYING"
+                    + " BOX_2 ENDER_WIZARD_TALISMAN @TOTEM_OF_UNDYING"
                     + " ADVANCED_CIRCUIT_BOARD @TOTEM_OF_UNDYING");
         var sealing =
                 new RecipeType(new NamespacedKey(plugin, "seal"), items.get("AGGREGATE").getItem());
