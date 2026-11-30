@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.coreages</groupId>
   <artifactId>CoreagesTech</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -13,9 +13,9 @@
     <dependency>
       <groupId>local.paper-runtime</groupId>
       <artifactId>Slimefun</artifactId>
-      <version>c111c35-coreages.20261130.capacitors.1</version>
+      <version>c111c35-coreages.20261130.cargo-oil.2</version>
       <scope>system</scope>
-      <systemPath>${project.basedir}/libs/Slimefun-capacitors.jar</systemPath>
+      <systemPath>${project.basedir}/libs/Slimefun-cargo-oil.jar</systemPath>
     </dependency>
     <dependency>
       <groupId>local.paper-runtime</groupId>

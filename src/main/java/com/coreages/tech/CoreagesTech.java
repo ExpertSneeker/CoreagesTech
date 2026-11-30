@@ -52,6 +52,7 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
 
         var groups = new TechItemGroups(this);
         CapacitorSeries.register(this, groups);
+        ExpandedCargoOutput.register(this, groups);
         List<String> lore = config.getStringList("lore");
         if (lore.equals(List.of(OLD_LORE.replace('§', '&')))) {
             lore = getConfig().getDefaults().getStringList("wrench.lore");
