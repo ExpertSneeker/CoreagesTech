@@ -26,9 +26,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Listener {
-    private static final String EXPERT_SNEEKER_SKIN =
-            "827c58ef9f9ce46745c55cdd6cfc3134107075bfc9fab3b1188a1c5711273f8";
-
     static final String OLD_LORE = "§7左键粘液机器、货运、电容、网络节点：立即拆下（与徒手挖掉相同）";
     private SlimefunItem wrench;
     private WrenchMining mining;
@@ -53,8 +50,7 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
         onlyHeads = config.getBoolean("only-heads");
         blacklist = Set.copyOf(config.getStringList("blacklist"));
 
-        var group = new ItemGroup(new NamespacedKey(this, "tech"), new SlimefunItemStack(
-                "COREAGES_TECH_ICON", EXPERT_SNEEKER_SKIN, "&6远古科技"));
+        var groups = new TechItemGroups(this);
         List<String> lore = config.getStringList("lore");
         if (lore.equals(List.of(OLD_LORE.replace('§', '&')))) {
             lore = getConfig().getDefaults().getStringList("wrench.lore");
@@ -66,8 +62,8 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
         meta.setMaxStackSize(1);
         meta.addEnchant(Enchantment.SILK_TOUCH, 1, true);
         stack.setItemMeta(meta);
-        var parts = WrenchParts.register(this, group);
-        wrench = new WrenchItem(group, stack, parts.assembly());
+        var parts = WrenchParts.register(this, groups.materials);
+        wrench = new WrenchItem(groups.tools, stack, parts.assembly());
         wrench.register(this);
         if (wrench.isDisabled()) {
             getLogger().info("远古扳手已由 Slimefun Items.yml 禁用");

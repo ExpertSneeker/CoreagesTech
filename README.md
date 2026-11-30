@@ -1,6 +1,20 @@
-# 远古科技 0.2.1
+# 远古科技 0.2.2
 
 远古之心自研的 Slimefun 中文分支附属。指南分组为“远古科技”，使用 ExpertSneeker 的皮肤头作为图标。首件物品为远古扳手。图标固定使用 2026-11-30 在 Mojang 核对的公开纹理，服务器启动时无需查询账号。
+
+## 生存指南分类
+
+打开“远古科技”后，工具页列出远古扳手，材料页列出耐磨钳头、微调传动组件和精准校准芯。子分类按玩家在当前世界可见的物品显示。今后注册物品时，在 `TechItemGroups` 中选一个对应的分组传给物品构造器。七类按主要用途划分。
+
+| 分类 | 收录范围 |
+| --- | --- |
+| 工具 | 玩家手持操作的实用工具，如远古扳手 |
+| 材料 | 原料和制作其他物品的零件，如耐磨钳头 |
+| 武器 | 主要用于主动攻击的物品 |
+| 装备 | 护甲、饰品和穿戴后提供能力的物品 |
+| 机器 | 放置后加工、生产或转换资源的设备 |
+| 容器 | 主要用于保存物品或流体的设备 |
+| 物流 | 主要用于搬运、过滤或分配物资的节点 |
 
 ## 构建
 
@@ -11,7 +25,7 @@
 ./mvnw -B clean package
 ```
 
-产物为 `target/CoreagesTech-0.2.1.jar`。编译依赖取自 `临时/测试服/Networks方案评估-20261122.6r0o9dzc/srv` 下的 Paper 26.3-245 运行库和 `plugins/Slimefun.jar`。所有依赖均仅在编译时使用，SHA-256 见 `libs.sha256`。Slimefun 的 SHA-256 为 `901da7ce251e7bc491333510c3ffb9c1a82105342eb864c6fab02bad6580f0b2`。需求把这个哈希列在 fix2 文件名下，该文件内 plugin.yml 的版本为 `c111c35-coreages.20261115.collector-Beta`；复现构建按哈希选取。
+产物为 `target/CoreagesTech-0.2.2.jar`。编译依赖取自 `临时/测试服/Networks方案评估-20261122.6r0o9dzc/srv` 下的 Paper 26.3-245 运行库和 `plugins/Slimefun.jar`。所有依赖均仅在编译时使用，SHA-256 见 `libs.sha256`。Slimefun 的 SHA-256 为 `901da7ce251e7bc491333510c3ffb9c1a82105342eb864c6fab02bad6580f0b2`。需求把这个哈希列在 fix2 文件名下，该文件内 plugin.yml 的版本为 `c111c35-coreages.20261115.collector-Beta`；复现构建按哈希选取。
 
 ## 远古扳手
 
@@ -48,4 +62,4 @@
 - `material` 默认 `BLAZE_ROD`，也支持 `STICK`、`BRICK`、`PRISMARINE_SHARD`。
 - Slimefun 的 `Items.yml` 可以独立关闭该物品。`Researches.yml` 的 `coreagestech.wrench.cost` 控制研究费用。配方变更需要重新构建。
 
-分支为 `feat/wrench`。0.2.1 为隔离服候选。
+0.2.2 为指南子分类的本地候选版本。
