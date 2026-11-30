@@ -1,10 +1,10 @@
-# 远古科技 0.2.2
+# 远古科技 0.3.0
 
 远古之心自研的 Slimefun 中文分支附属。指南分组为“远古科技”，使用 ExpertSneeker 的皮肤头作为图标。首件物品为远古扳手。图标固定使用 2026-11-30 在 Mojang 核对的公开纹理，服务器启动时无需查询账号。
 
 ## 生存指南分类
 
-打开“远古科技”后，工具页列出远古扳手，材料页列出耐磨钳头、微调传动组件和精准校准芯。每个子分类有玩家在当前世界可见的物品时才显示。今后注册物品时，在 `TechItemGroups` 中按主要用途选择分组，传给物品构造器。
+打开“远古科技”后，工具页列出远古扳手。能源页收录六种电容箱和三个发电组件。材料页收录扳手零件、极冰冷却单元、聚合电容箱扩展板以及六档密封电容组。每个子分类有玩家在当前世界可见的物品时才显示。今后注册物品时，在 `TechItemGroups` 中按主要用途选择分组，传给物品构造器。
 
 | 分类 | 收录范围 |
 | --- | --- |
@@ -26,7 +26,13 @@
 ./mvnw -B clean package
 ```
 
-产物为 `target/CoreagesTech-0.2.2.jar`。编译依赖取自 `临时/测试服/Networks方案评估-20261122.6r0o9dzc/srv` 下的 Paper 26.3-245 运行库和 `plugins/Slimefun.jar`。所有依赖均仅在编译时使用，SHA-256 见 `libs.sha256`。Slimefun 的 SHA-256 为 `901da7ce251e7bc491333510c3ffb9c1a82105342eb864c6fab02bad6580f0b2`。需求把这个哈希列在 fix2 文件名下，该文件内 plugin.yml 的版本为 `c111c35-coreages.20261115.collector-Beta`；复现构建按哈希选取。
+产物为 `target/CoreagesTech-0.3.0.jar`。在本地运维工作区，脚本默认从 Paper 26.3-245 基线取库，并从 0.3.0 冻结包读取配套 Slimefun。其他位置可运行 `./prepare-libs.sh "<Paper 服务端目录>" "<配套 Slimefun JAR>"`，所有编译依赖均按 `libs.sha256` 校验。
+
+## 电容箱系列
+
+六种设备分别为集成电容箱 Grade.Ⅰ／Ⅱ／Ⅲ、聚合电容箱 Type-Ⅰ、聚变电容箱 Type-Ⅱ、聚能电容箱 Type-Ⅲ。逐件正式名称、操作、消耗与限制见游戏中的详细中文说明，文案在 `src/main/resources/capacitors.yml`。新增物品及配方变更须同时核对指南与背包中的实物说明。
+
+该系列需要中文 Slimefun 分支提供按方块位置查询电容容量和按实际负载扣电的接口。0.3.0 配套构建为 `c111c35-coreages.20261130.capacitors.1`。在隔离服成对验证两个 JAR，编译依赖和测试辅助插件均不打入附属。机器数据随 Slimefun 方块数据保存。
 
 ## 远古扳手
 
@@ -63,4 +69,4 @@
 - `material` 默认 `BLAZE_ROD`，也支持 `STICK`、`BRICK`、`PRISMARINE_SHARD`。
 - Slimefun 的 `Items.yml` 可以独立关闭该物品。`Researches.yml` 的 `coreagestech.wrench.cost` 控制研究费用。配方变更需要重新构建。
 
-0.2.2 为指南子分类的本地候选版本。
+0.3.0 电容箱系列已在本机隔离服测试。

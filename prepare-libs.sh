@@ -8,7 +8,12 @@ copy_library() {
     path=$1
     cp "$base/libraries/$path" libs/
 }
-cp "$base/plugins/Slimefun.jar" libs/
+companion=${2:-../../备份/20261130-CoreagesTech-0.3.0/Slimefun-capacitors.jar}
+if [ ! -f "$companion" ]; then
+    echo "请把配套的 Slimefun 构建路径作为第二个参数传入。" >&2
+    exit 1
+fi
+cp "$companion" libs/Slimefun-capacitors.jar
 copy_library io/papermc/paper/paper-api/26.3.build.245-stable/paper-api-26.3.build.245-stable.jar
 copy_library net/kyori/adventure-api/5.2.0/adventure-api-5.2.0.jar
 copy_library net/kyori/adventure-key/5.2.0/adventure-key-5.2.0.jar
