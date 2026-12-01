@@ -16,3 +16,8 @@ wrench:
   require-sneak: false
   only-heads: false
   blacklist: []
+
+elytra:
+  enabled: true
+  launch-sound: true
+  disabled-worlds: []

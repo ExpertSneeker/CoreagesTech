@@ -29,6 +29,7 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
     static final String OLD_LORE = "§7左键粘液机器、货运、电容、网络节点：立即拆下（与徒手挖掉相同）";
     private SlimefunItem wrench;
     private WrenchMining mining;
+    private NuclearElytra elytra;
     private boolean requireSneak;
     private boolean onlyHeads;
     private Set<String> blacklist;
@@ -51,6 +52,13 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
         blacklist = Set.copyOf(config.getStringList("blacklist"));
 
         var groups = new TechItemGroups(this);
+        if (List.of("Galactifun", "Networks", "DynaTech", "FluffyMachines").stream()
+                .allMatch(Bukkit.getPluginManager()::isPluginEnabled)) {
+            FieldAssembler.registerItems(this, groups);
+        } else {
+            getLogger().warning("银河力场未注册，请检查 Galactifun、Networks、DynaTech 和 FluffyMachines。");
+        }
+        elytra = new NuclearElytra(this, groups.equipment);
         CapacitorSeries.register(this, groups);
         ExpandedCargoOutput.register(this, groups);
         List<String> lore = config.getStringList("lore");
@@ -102,6 +110,7 @@ public final class CoreagesTech extends JavaPlugin implements SlimefunAddon, Lis
 
     @Override
     public void onDisable() {
+        if (elytra != null) elytra.close();
         if (mining != null) mining.close();
     }
 
