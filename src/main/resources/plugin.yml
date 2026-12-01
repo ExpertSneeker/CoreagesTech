@@ -1,7 +1,7 @@
 name: CoreagesTech
 main: com.coreages.tech.CoreagesTech
-version: 0.5.1
+version: 0.5.2
 api-version: '26.3'
 depend: [Slimefun]
-softdepend: [Galactifun, Networks, DynaTech, FluffyMachines]
+softdepend: [Galactifun, Networks, DynaTech, FluffyMachines, DreamBind]
 description: 远古之心自研 Slimefun 附属

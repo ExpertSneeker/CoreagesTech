@@ -5,8 +5,13 @@ import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 
+import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.ChatColor;
+import org.bukkit.inventory.meta.ItemMeta;
+import java.util.Collections;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
@@ -17,18 +22,24 @@ import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.PlayerInputEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.tag.DamageTypeTags;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 final class NuclearElytra extends SlimefunItem implements Listener {
+    private final CoreagesTech plugin;
+    private static final String OLD_SOURCE = "远古级 · 装备箱限定";
+    private final List<Component> currentLore;
     private final Map<UUID, Firework> rockets = new HashMap<>();
     private final Map<UUID, Boolean> jump = new HashMap<>();
     private final Set<String> disabledWorlds;
@@ -36,6 +47,8 @@ final class NuclearElytra extends SlimefunItem implements Listener {
 
     NuclearElytra(CoreagesTech plugin, ItemGroup group) {
         super(group, stack(), RecipeType.NULL, new ItemStack[9]);
+        this.plugin = plugin;
+        currentLore = List.copyOf(getItem().getItemMeta().lore());
         setHidden(true);
         enchantable = false;
         disenchantable = false;
@@ -48,16 +61,15 @@ final class NuclearElytra extends SlimefunItem implements Listener {
     }
 
     private static SlimefunItemStack stack() {
-        var stack =
-                new SlimefunItemStack(
-                        "COREAGES_NUCLEAR_ELYTRA",
-                        Material.ELYTRA,
-                        "&c&l核动力鞘翅",
-                        "&7远古级 · 装备箱限定",
-                        "&f起飞展开后先松开空格，再按住持续推进",
-                        "&f速度等同烟花火箭，松开即停，无需燃料",
-                        "&7无法破坏，不怕火与岩浆",
-                        "&7不可合成，可在道具回收兑换远古碎片");
+        var lore = List.of(
+                "&7远古级 · 装备箱、远古箱可获得",
+                "&f起飞展开后先松开空格，再按住持续推进",
+                "&f速度等同烟花火箭，松开即停，无需燃料",
+                "&7无法破坏，不怕火与岩浆",
+                "&7不可合成，可在道具回收兑换远古碎片",
+                "&4获取后绑定");
+        var stack = new SlimefunItemStack("COREAGES_NUCLEAR_ELYTRA", Material.ELYTRA,
+                "&c&l核动力鞘翅", lore.toArray(String[]::new));
         stack.editMeta(
                 meta -> {
                     meta.setUnbreakable(true);
@@ -66,6 +78,58 @@ final class NuclearElytra extends SlimefunItem implements Listener {
                     meta.addEnchant(Enchantment.FEATHER_FALLING, 4, true);
                 });
         return stack;
+    }
+
+    private boolean realElytra(ItemStack item) {
+        return item != null && item.getType() == Material.ELYTRA && isItem(item);
+    }
+
+    private int legacySourceSlot(ItemMeta meta, ItemStack item) {
+        if (!meta.hasLore()) return -1;
+        List<String> text = meta.getLore().stream().map(ChatColor::stripColor).toList();
+        if (Collections.frequency(text, OLD_SOURCE) != 1 || text.stream().anyMatch(line ->
+                line.contains("不可回收") || line.contains("已锁定") || line.contains("已上锁")
+                        || line.contains("灵魂绑定") || line.startsWith("绑定:") || line.startsWith("绑定：")
+                        || line.endsWith("后绑定"))) return -1;
+        if (meta.getPersistentDataContainer().getKeys().stream().anyMatch(key -> {
+            String field = key.getKey();
+            return field.matches("(?:^|.*[._/-])(?:locked|lock|itemlock|soulbound|bound|bindowner|owner|owner_uuid)(?:$|[._/-].*)");
+        })) return -1;
+        if (!Bukkit.getPluginManager().isPluginEnabled("DreamBind") || ElytraBinding.alreadyBound(item)) return -1;
+        return text.indexOf(OLD_SOURCE);
+    }
+
+    private void upgradeLegacyItems(Player player) {
+        var inv = player.getInventory();
+        for (int slot = 0; slot < inv.getSize(); slot++) {
+            var item = inv.getItem(slot);
+            if (!realElytra(item)) continue;
+            var meta = item.getItemMeta();
+            int oldSource = legacySourceSlot(meta, item);
+            if (oldSource < 0) continue;
+            var lore = new ArrayList<>(meta.lore());
+            lore.set(oldSource, currentLore.getFirst());
+            lore.add(currentLore.getLast());
+            meta.lore(lore);
+            item.setItemMeta(meta);
+            inv.setItem(slot, item);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void join(PlayerJoinEvent event) {
+        upgradeLegacyItems(event.getPlayer());
+    }
+
+    @EventHandler
+    public void inventoryChange(PlayerInventorySlotChangeEvent event) {
+        var stack = event.getNewItemStack();
+        if (!realElytra(stack) || legacySourceSlot(stack.getItemMeta(), stack) < 0) return;
+        var player = event.getPlayer();
+        // A click may still be transferring the item. Recheck actual player slots after it completes.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline()) upgradeLegacyItems(player);
+        });
     }
 
     private boolean equipped(Player p) {
