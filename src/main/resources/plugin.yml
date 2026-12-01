@@ -1,6 +1,6 @@
 name: CoreagesTech
 main: com.coreages.tech.CoreagesTech
-version: 0.5.0
+version: 0.5.1
 api-version: '26.3'
 depend: [Slimefun]
 softdepend: [Galactifun, Networks, DynaTech, FluffyMachines]

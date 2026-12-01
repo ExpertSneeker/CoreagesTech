@@ -1,5 +1,6 @@
 package com.coreages.tech;
 
+import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
@@ -9,17 +10,18 @@ import io.github.thebusybiscuit.slimefun4.implementation.items.cargo.AdvancedCar
 import io.github.thebusybiscuit.slimefun4.utils.ChestMenuUtils;
 import io.github.thebusybiscuit.slimefun4.utils.HeadTexture;
 import java.util.Base64;
-import java.util.Collections;
-import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.stream.IntStream;
+import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu.AdvancedMenuClickHandler;
+import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ClickAction;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -32,14 +34,14 @@ final class ExpandedCargoOutput extends AdvancedCargoOutputNode implements Liste
     static final String ID = "COREAGES_CARGO_OUTPUT_45";
     private static final int SAMPLE_COUNT = 45;
     private static final int[] FILTER = IntStream.range(0, SAMPLE_COUNT).toArray();
-    private final Set<Inventory> openMenus = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private ExpandedCargoOutput(ItemGroup group) {
         super(group, new SlimefunItemStack(ID, HeadTexture.CARGO_OUTPUT_NODE, "&6超级高级货运节点输出",
                 "&7远古科技 · 物流", "",
                 "&f贴在目标容器侧面，与输入节点选同一信道。",
                 "&7前五排可记录 45 种样品，单个出口沿用原货运速率。",
-                "&7拿起物品后左击样品位录入，空手左击清除。",
+                "&7Shift 点击背包物品可录入首个空位。",
+                "&7拿起物品后左击指定样品位录入，空手左击清除。",
                 "&7录入保留原件，样品只用于比较，拆除时清空。",
                 "&7白名单放行匹配项，黑名单拦截匹配项。",
                 "&7可切换物品说明匹配及信道 1–16。",
@@ -104,7 +106,8 @@ final class ExpandedCargoOutput extends AdvancedCargoOutputNode implements Liste
             preset.addItem(slot, ChestMenuUtils.getBackground(), ChestMenuUtils.getEmptyClickHandler());
         }
         preset.addItem(45, new CustomItemStack(Material.PAPER, "&e过滤样品",
-                "&7拿起物品，左击前五排录入。空手左击清除。",
+                "&7Shift 点击背包物品录入首个空位。",
+                "&7拿起物品后左击指定位置录入，空手左击清除。",
                 "&7样品不会消耗、取出或参与运输。"), ChestMenuUtils.getEmptyClickHandler());
     }
 
@@ -112,27 +115,14 @@ final class ExpandedCargoOutput extends AdvancedCargoOutputNode implements Liste
     protected void updateBlockMenu(BlockMenu menu, Block block) {
         var data = StorageCacheUtils.getBlock(block.getLocation());
         if (data == null || !data.isDataLoaded() || data.isPendingRemove()) return;
-        menu.addMenuOpeningHandler(player -> openMenus.add(menu.toInventory()));
+        var clicks = sampleClicks(menu, data);
+        menu.addPlayerInventoryClickHandler(clicks);
         for (int index : FILTER) {
             String key = "cargo-sample-" + index;
             String stored = data.getData(key);
             ItemStack sample = stored == null ? null : ItemStack.deserializeBytes(Base64.getDecoder().decode(stored));
             menu.replaceExistingItem(index, sample);
-            menu.addMenuClickHandler(index, (player, slot, item, action) -> {
-                if (action.isShiftClicked() || action.isRightClicked() || data.isPendingRemove()) return false;
-                ItemStack cursor = player.getItemOnCursor();
-                if (cursor.getType().isAir()) {
-                    data.removeData(key);
-                    menu.replaceExistingItem(index, null);
-                } else {
-                    var copy = cursor.clone();
-                    copy.setAmount(1);
-                    data.setData(key, Base64.getEncoder().encodeToString(copy.serializeAsBytes()));
-                    menu.replaceExistingItem(index, copy);
-                }
-                markDirty(block.getLocation());
-                return false;
-            });
+            menu.addMenuClickHandler(index, clicks);
         }
         boolean white = !"blacklist".equals(data.getData("filter-type"));
         boolean lore = !"false".equals(data.getData("filter-lore"));
@@ -153,19 +143,82 @@ final class ExpandedCargoOutput extends AdvancedCargoOutputNode implements Liste
         markDirty(block.getLocation());
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void protectSampleClicks(InventoryClickEvent event) {
-        var top = event.getView().getTopInventory();
-        if (!openMenus.contains(top)) return;
-        if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR || event.isShiftClick()
-                || (event.getClickedInventory() == top && !event.getClick().isLeftClick()
-                    && !event.getClick().isRightClick())) event.setCancelled(true);
+    private AdvancedMenuClickHandler sampleClicks(BlockMenu menu, SlimefunBlockData data) {
+        return new AdvancedMenuClickHandler() {
+            @Override
+            public boolean onClick(InventoryClickEvent event, Player player, int slot, ItemStack cursor, ClickAction action) {
+                if (event.isCancelled() || !data.isDataLoaded() || data.isPendingRemove() || menu.locked()) return false;
+                if (event.getRawSlot() < menu.getSize()) {
+                    if (event.getClick() == ClickType.LEFT) {
+                        storeSample(menu, data, slot, cursor);
+                    }
+                    return false;
+                }
+                if (event.isShiftClick()) {
+                    ItemStack source = event.getCurrentItem();
+                    if (source != null && !source.getType().isAir()) {
+                        recordFirstAvailable(menu, data, source, player);
+                    }
+                    return false;
+                }
+                return event.getAction() != InventoryAction.COLLECT_TO_CURSOR;
+            }
+
+            @Override
+            public boolean onClick(Player player, int slot, ItemStack item, ClickAction action) {
+                return false;
+            }
+        };
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    private void recordFirstAvailable(BlockMenu menu, SlimefunBlockData data, ItemStack source, Player player) {
+        int empty = -1;
+        for (int slot : FILTER) {
+            ItemStack sample = menu.getItemInSlot(slot);
+            if (sample == null || sample.getType().isAir()) {
+                if (empty == -1) empty = slot;
+            } else if (sample.isSimilar(source)) {
+                return;
+            }
+        }
+        if (empty >= 0) {
+            storeSample(menu, data, empty, source);
+        } else {
+            player.sendMessage("§e45 个样品位已满。");
+        }
+    }
+
+    private void storeSample(BlockMenu menu, SlimefunBlockData data, int slot, ItemStack source) {
+        String key = "cargo-sample-" + slot;
+        if (source == null || source.getType().isAir()) {
+            data.removeData(key);
+            menu.replaceExistingItem(slot, null);
+        } else {
+            ItemStack sample = source.clone();
+            sample.setAmount(1);
+            data.setData(key, Base64.getEncoder().encodeToString(sample.serializeAsBytes()));
+            menu.replaceExistingItem(slot, sample);
+        }
+        markDirty(menu.getLocation());
+    }
+
+    private static boolean isSampleMenu(Inventory top) {
+        return top.getHolder(false) instanceof BlockMenu menu && ID.equals(menu.getPreset().getID());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void protectSampleClicks(InventoryClickEvent event) {
+        Inventory top = event.getView().getTopInventory();
+        if (isSampleMenu(top) && ((event.getRawSlot() >= 0 && event.getRawSlot() < top.getSize())
+                || event.isShiftClick() || event.getAction() == InventoryAction.COLLECT_TO_CURSOR)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void protectSampleDrag(InventoryDragEvent event) {
-        var top = event.getView().getTopInventory();
-        if (openMenus.contains(top) && event.getRawSlots().stream().anyMatch(slot -> slot < top.getSize())) {
+        Inventory top = event.getView().getTopInventory();
+        if (isSampleMenu(top) && event.getRawSlots().stream().anyMatch(slot -> slot < top.getSize())) {
             event.setCancelled(true);
         }
     }
